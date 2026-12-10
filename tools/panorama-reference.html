@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Серов — панорамные ориентиры</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;background:#141b21;color:#eef2f5;max-width:680px;margin:32px auto;padding:0 18px}h1{font-size:26px}section{border:1px solid #46515b;border-radius:12px;padding:18px;margin:18px 0}label{display:block;margin:10px 0}input{box-sizing:border-box;width:100%;padding:10px;background:#25323b;color:white;border:1px solid #65737d;border-radius:6px;font:inherit}a{color:#a6d8ff}button{font:inherit;background:#25323b;color:white;border:1px solid #65737d;border-radius:6px;padding:9px 14px;cursor:pointer;margin:4px}small{color:#b6c1ca}#error{color:#ffc19f}</style></head>
+<body><h1>Серов — панорамные ориентиры</h1><p>Инструмент разработчика Serov Walk 3D. Введите координаты из открытой карты OSM или координаты камеры игры. Ссылки открывают официальные сайты; снимки не скачиваются и не копируются в игру.</p>
+<section><form id="form"><label>Широта<input id="lat" type="number" step="any" min="59.5" max="59.75" value="59.60554" required></label><label>Долгота<input id="lon" type="number" step="any" min="60.4" max="60.8" value="60.57373" required></label><label>Направление взгляда, градусы от севера<input id="heading" type="number" step="any" min="0" max="360" value="0" required></label><button type="submit">Обновить ссылки</button><button type="button" id="reset">Начальная точка игры</button></form><p id="error" role="status"></p><p><a id="google" target="_blank" rel="noopener noreferrer">Открыть Google Street View</a></p><p><a id="yandex" target="_blank" rel="noopener noreferrer">Открыть Яндекс Карты — слой панорам</a></p><p><a id="osm" target="_blank" rel="noopener noreferrer">Открыть ту же точку в OpenStreetMap</a></p><small>Покрытие Google и Яндекса зависит от наличия снимков; ближайшая панорама может отличаться от выбранной точки. На Яндекс Картах при необходимости включите «Панорамы» и нажмите на выделенную улицу.</small></section>
+<section><h2>Проверенный ориентир</h2><p><a href="https://yandex.by/maps/11172/serov/house/ulitsa_lenina_122/YkkYcwFmS0MAQFtjfXpxdXViYw==/panorama/" target="_blank" rel="noopener noreferrer">Улица Ленина, 122 — карточка панорамы Яндекса</a></p><p><small>Наличие карточки подтверждено; кадр и дата съёмки не проверены.</small></p></section>
+<section><h2>Материалы для моделирования</h2><p><a href="https://commons.wikimedia.org/wiki/Category:Buildings_in_Serov" target="_blank" rel="noopener noreferrer">Wikimedia Commons — здания Серова</a> (проверять лицензию каждого файла).</p><p><a href="https://www.mapillary.com/" target="_blank" rel="noopener noreferrer">Mapillary</a> — проверять наличие снимков и условия конкретного использования.</p><p>Использовать собственные или разрешённые фотографии для текстур и реконструкции. Не извлекать тайлы, панорамные кадры, модели и данные из закрытых карт.</p></section>
+<script>
+const $=id=>document.getElementById(id);
+function update(){
+const lat=$('lat').valueAsNumber,lon=$('lon').valueAsNumber,heading=$('heading').valueAsNumber;
+if(![lat,lon,heading].every(Number.isFinite)||lat<59.5||lat>59.75||lon<60.4||lon>60.8||heading<0||heading>360){$('error').textContent='Введите координаты в пределах района Серова и угол от 0 до 360.';for(const id of ['google','yandex','osm'])$(id).removeAttribute('href');return;}
+$('error').textContent='';
+$('google').href='https://www.google.com/maps/@?'+new URLSearchParams({api:'1',map_action:'pano',viewpoint:lat+','+lon,heading:String(heading%360),pitch:'0',fov:'80'});
+$('yandex').href='https://yandex.ru/maps/11172/serov/?'+new URLSearchParams({ll:lon+','+lat,z:'17',l:'map,stv'});
+$('osm').href='https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=17/'+lat+'/'+lon;
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();update()});
+$('form').addEventListener('input',update);
+$('reset').addEventListener('click',()=>{$('lat').value='59.60554';$('lon').value='60.57373';$('heading').value='0';update()});
+update();
+</script></body></html>
