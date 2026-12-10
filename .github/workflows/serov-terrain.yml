@@ -1,0 +1,184 @@
+name: Serov 0.8 - extended map and terrain
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/serov-terrain.yml'
+      - 'ci/prepare_city.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate-and-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [center, city]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve verified Serov map
+        uses: actions/download-artifact@v4
+        with:
+          name: serov-osm-map
+          run-id: 48596767500
+          github-token: ${{ github.token }}
+          path: map
+      - name: Retrieve working 0.7 source
+        uses: actions/download-artifact@v4
+        with:
+          name: serov-offline-project-0.7
+          run-id: 48601206201
+          github-token: ${{ github.token }}
+          path: base
+      - name: Prepare offline map, elevation and forest estimates
+        env:
+          REGION: ${{ matrix.region }}
+        run: |
+          set -euo pipefail
+          unzip -q base/Serov3D-Godot-0.7.zip -d unpacked
+          mkdir -p output
+          python3 -m pip install --quiet numpy rasterio shapely
+          python3 ci/prepare_city.py --region "$REGION" --project unpacked/Serov3D-Godot-0.7 --output output --center-map map/serov-osm.json
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p=Path("unpacked/Serov3D-Godot-0.7")
+          f=p/"scripts/main.gd"
+          s=f.read_text()
+          anchor='    builder = BUILDER.new()'
+          assert anchor in s
+          s=s.replace(anchor,anchor+'''
+              if FileAccess.file_exists("res://data/serov_dem.json"):
+                  var bundled_dem := TerrainGrid.new()
+                  if bundled_dem.read(FileAccess.get_file_as_string("res://data/serov_dem.json")):
+                      builder.terrain = bundled_dem
+          ''')
+          anchor='            apply_map(bundled,"Серов · центр OSM · встроенная офлайн-карта")'
+          assert anchor in s
+          region="центр" if os.environ["REGION"]=="center" else "город и окраины"
+          s=s.replace(anchor,'''            var forest: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/estimated_forest_trees.json"))
+                      if forest is Array:
+                          for t in forest:
+                              var pt: Vector3 = LOADER.local_point(float(t.lat),float(t.lon))
+                              LOADER.add_point(bundled,pt,{"natural":"tree","height":t.height,"leaf_type":t.leaf_type})
+                      apply_map(bundled,"Серов · '''+region+''' · встроенная офлайн-карта")
+          '''.rstrip())
+          # Display source attribution and keep the wide edition less demanding.
+          s=s.replace('var quality: int = 2','var quality: int = 1' if os.environ["REGION"]=="city" else 'var quality: int = 2')
+          if os.environ["REGION"]=="city":
+              s=s.replace('Качество: высокое','Качество: среднее')
+          s=s.replace('credit.text = "© OpenStreetMap contributors · ODbL (при использовании карты OSM)"','credit.text = "© OpenStreetMap contributors · ODbL | Copernicus WorldDEM-30 (см. источники)"')
+          s=s.replace('make_button(grid,"Убрать рельеф",clear_terrain)','make_button(grid,"Убрать рельеф",clear_terrain)\n    make_button(grid,"Источники DEM",func(): status.text = FileAccess.get_file_as_string("res://data/ATTRIBUTION.txt"))')
+          f.write_text(s)
+          f=p/"export_presets.cfg"
+          s=f.read_text().replace('version/code=7','version/code=8').replace('version/name="0.7"','version/name="0.8"')
+          f.write_text(s)
+          with (p/"README.md").open("a") as readme:
+              readme.write("\n## 0.8\nОбласть: "+region+". Встроена модель поверхности Copernicus GLO-30, сетка 30 м. Она включает влияние построек и растительности; не является точной моделью голой земли. Деревья внутри контуров лесов распределены процедурно; отдельные положения не измерены. Карта ограничена выбранным прямоугольником с запасом. Фасады и высоты без тегов оценочные. Водные поверхности на DEM пока не восстановлены. Источники и лицензии: data/ATTRIBUTION.txt.\n")
+          PY
+      - name: Install Godot and software Vulkan
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
+      - name: Validate actual Serov scene and render two views
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT=unpacked/Serov3D-Godot-0.7
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          export XDG_DATA_HOME="$RUNNER_TEMP/serov-clean-data"
+          export SCREENSHOT_DIR="$PWD/output"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export VK_ICD_FILENAMES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_ICD_FILENAMES"
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:' output/import.log; then exit 1; fi
+          cat > "$PROJECT/ci_real.gd" <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("test_city")
+          func test_city() -> void:
+              var scene = load("res://scenes/Main.tscn").instantiate()
+              root.add_child(scene)
+              await process_frame
+              if not scene.data_source.contains("встроенная офлайн-карта") or scene.data.get("buildings", []).size() < 10 or scene.data.get("roads", []).size() < 10:
+                  push_error("Real map did not load at startup")
+                  quit(1)
+                  return
+              if not scene.builder.terrain_active:
+                  push_error("Real elevation grid was not applied")
+                  quit(1)
+                  return
+              scene.hide_menu()
+              for i in range(60):
+                  await physics_frame
+              if not scene.player.is_on_floor():
+                  push_error("Player is not standing on the map")
+                  quit(1)
+                  return
+              var folder: String = OS.get_environment("SCREENSHOT_DIR")
+              var counts := {}
+              for key in ["buildings","roads","vegetation","areas","barriers","street_objects"]:
+                  counts[key] = scene.data.get(key,[]).size()
+              counts["skipped"] = int(scene.data.get("skipped",0)) + int(scene.builder.skipped)
+              counts["source"] = scene.data_source
+              counts["terrain_active"] = scene.builder.terrain_active
+              counts["terrain_grid"] = [scene.builder.terrain.cols,scene.builder.terrain.rows]
+              counts["spawn_x_m"] = scene.player.position.x
+              counts["spawn_z_m"] = scene.player.position.z
+              counts["spawn_lat"] = 59.60554 - scene.player.position.z / 111420.0
+              counts["spawn_lon"] = 60.57373 + scene.player.position.x / 56463.0
+              counts["render_nodes"] = scene.world.get_child_count()
+              var explicit_heights := 0
+              for b in scene.data.buildings:
+                  if b.get("height_source","") == "OSM height":
+                      explicit_heights += 1
+              counts["explicit_height_count"] = explicit_heights
+              var file := FileAccess.open(folder.path_join("map-report.json"),FileAccess.WRITE)
+              file.store_string(JSON.stringify(counts,"  "))
+              file.close()
+              for view in range(2):
+                  scene.player.rotation.y = float(view) * PI * 0.5
+                  scene.player.head.rotation.x = 0.0
+                  await process_frame
+                  await RenderingServer.frame_post_draw
+                  var frame := root.get_texture().get_image()
+                  if frame == null or frame.is_empty() or frame.save_png(folder.path_join("serov-view-%d.png" % (view+1))) != OK:
+                      push_error("Real scene screenshot failed")
+                      quit(1)
+                      return
+              print("REAL_MAP_OK: ", JSON.stringify(counts))
+              scene.queue_free()
+              await process_frame
+              await process_frame
+              quit()
+          GDSCRIPT
+          timeout 600 xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT" --path "$PROJECT" --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1600x900 --script res://ci_real.gd 2>&1 | tee output/run.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:' output/run.log; then exit 1; fi
+          grep -q '^REAL_MAP_OK:' output/run.log
+          test -s output/serov-view-1.png
+          test -s output/serov-view-2.png
+          rm "$PROJECT/ci_real.gd"
+      - name: Package tested offline project
+        run: |
+          cd unpacked
+          rm -rf Serov3D-Godot-0.7/.godot
+          mv Serov3D-Godot-0.7 Serov3D-Godot-0.8
+          zip -qr ../Serov3D-Godot-0.8.zip Serov3D-Godot-0.8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serov-offline-project-0.8-${{ matrix.region }}
+          path: Serov3D-Godot-0.8.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serov-terrain-diagnostics-${{ matrix.region }}
+          path: output/
+          if-no-files-found: warn
