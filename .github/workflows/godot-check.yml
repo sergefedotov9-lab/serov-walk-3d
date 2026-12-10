@@ -33,6 +33,39 @@ jobs:
             echo "::notice::Upload Serov3D-Godot-0.6.zip to the repository root."
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Apply Godot 4.3 compatibility fix
+        if: steps.project.outputs.available == 'true'
+        env:
+          PROJECT_PATH: ${{ steps.project.outputs.path }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path(os.environ["PROJECT_PATH"]) / "scripts/world_builder.gd"
+          text = p.read_text()
+          old = "basis.scaled_local(Vector3(0.045,0.045,span))"
+          new = "(basis * Basis.from_scale(Vector3(0.045,0.045,span)))"
+          if old in text:
+              p.write_text(text.replace(old, new))
+              print("Fixed Basis local scaling at fence geometry")
+          elif new not in text:
+              raise SystemExit("Expected compatibility fix location not found")
+          PY
+      - name: Package corrected source
+        if: steps.project.outputs.available == 'true'
+        env:
+          PROJECT_PATH: ${{ steps.project.outputs.path }}
+        run: |
+          mkdir -p corrected
+          cp -a "$PROJECT_PATH"/. corrected/
+          rm -rf corrected/.git corrected/.github corrected/.godot
+          rm -f corrected/Serov3D-Godot-0.6.zip
+          (cd corrected && zip -qr ../Serov3D-Godot-0.6.1.zip .)
+      - uses: actions/upload-artifact@v4
+        if: steps.project.outputs.available == 'true'
+        with:
+          name: corrected-godot-source
+          path: Serov3D-Godot-0.6.1.zip
       - name: Install Godot 4.3
         if: steps.project.outputs.available == 'true'
         run: |
@@ -50,8 +83,27 @@ jobs:
           GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
           "$GODOT" --headless --path "$PROJECT_PATH" --editor --import 2>&1 | tee import.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script' import.log; then exit 1; fi
-          "$GODOT" --headless --path "$PROJECT_PATH" --quit-after 120 2>&1 | tee run.log
-          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script' run.log; then exit 1; fi
+          cat > "$PROJECT_PATH/ci_smoke.gd" <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("test_scene")
+          func test_scene() -> void:
+              var scene = load("res://scenes/Main.tscn").instantiate()
+              root.add_child(scene)
+              await process_frame
+              scene.load_test()
+              for i in range(10):
+                  await process_frame
+              if scene.data.is_empty():
+                  push_error("Synthetic scene did not load")
+                  quit(1)
+                  return
+              print("SMOKE_OK: ", scene.data.get("buildings", []).size(), " buildings")
+              quit()
+          GDSCRIPT
+          timeout 90 "$GODOT" --headless --path "$PROJECT_PATH" --script res://ci_smoke.gd 2>&1 | tee run.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:' run.log; then exit 1; fi
+          grep -q 'SMOKE_OK:' run.log
       - name: Upload diagnostics
         if: always() && steps.project.outputs.available == 'true'
         uses: actions/upload-artifact@v4
