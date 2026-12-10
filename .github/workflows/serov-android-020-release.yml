@@ -1,0 +1,199 @@
+name: Serov Android APK 0.20 from exact local update
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Serov-0.20-update.zip'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download verified Godot project
+        uses: actions/download-artifact@v4
+        with:
+          name: serov-offline-project-0.14
+          run-id: 48633232422
+          github-token: ${{ github.token }}
+          path: base
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.3-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+          curl -fL --retry 3 "$BASE/Godot_v4.3-stable_export_templates.tpz" -o /tmp/templates.tpz
+          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TEMPLATES"
+          unzip -q -j /tmp/templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/android_source.zip' 'templates/version.txt' -d "$TEMPLATES"
+          test -s "$TEMPLATES/android_debug.apk"
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --version
+      - name: Prepare offline Android edition and temporary debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q base/Serov3D-Godot-0.14.zip -d unpacked
+          echo '387aa027e7ce69dd83903593fb1d3c61bb5b89b671ccc0c8d83fac99af2f911c  Serov-0.20-update.zip' | sha256sum -c -
+          mv unpacked/Serov3D-Godot-0.14 unpacked/Serov3D-Godot-0.20
+          unzip -qo Serov-0.20-update.zip -d unpacked/Serov3D-Godot-0.20
+          (cd unpacked/Serov3D-Godot-0.20 && echo '6c2b2894664cec6452e66f7e7ba3177626bb74a19a8cb2ec0aaae43aa7d9323f  data/serov_dem.json' | sha256sum -c - && echo '172e9e89ed0b797945f11c56b4252c6855f7ee2400e5304e1626042413137553  scripts/world_builder.gd' | sha256sum -c -)
+          mkdir -p output "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          p=Path("unpacked/Serov3D-Godot-0.20")
+          assert (p/"project.godot").is_file()
+          assert (p/"data/serov_center_osm.json").stat().st_size>10000
+          assert (p/"data/serov_dem.json").stat().st_size>1000
+          main=p/"scripts/main.gd"
+          s=main.read_text()
+          s=s.replace("var quality: int = 2","var quality: int = 1").replace("Качество: высокое","Качество: среднее")
+          main.write_text(s)
+          cfg=p/"export_presets.cfg"
+          s=cfg.read_text()
+          def put(key,value):
+              global s
+              pattern=r"(?m)^"+re.escape(key)+r"=.*$"
+              if re.search(pattern,s):
+                  s=re.sub(pattern,lambda _:key+"="+value,s)
+              else:
+                  s+="\n"+key+"="+value+"\n"
+          for key,value in {
+              "include_filter":'"data/*.geojson,data/*.json,data/*.txt"',
+              "exclude_filter":'"ci_*.gd,tools/*"',
+              "package/unique_name":'"com.uralvolnyhod.serovwalk"',
+              "package/name":'"Серов: Северный Урал 3D"',
+              "version/code":"20",
+              "version/name":'"0.20"',
+              "package/signed":"true",
+              "architectures/arm64-v8a":"true",
+              "architectures/armeabi-v7a":"true",
+              "gradle_build/use_gradle_build":"true",
+              "gradle_build/export_format":"0",
+              "gradle_build/min_sdk":'"24"',
+              "gradle_build/target_sdk":'"34"',
+              "keystore/debug":json.dumps(str(Path.home()/".android/debug.keystore")),
+              "keystore/debug_user":'"androiddebugkey"',
+              "keystore/debug_password":'"android"',
+              "permissions/internet":"false"
+          }.items(): put(key,value)
+          cfg.write_text(s)
+          settings=Path.home()/".config/godot/editor_settings-4.3.tres"
+          settings.write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+              +'export/android/android_sdk_path = '+json.dumps(os.environ["ANDROID_HOME"])+'\n'
+              +'export/android/java_sdk_path = '+json.dumps(os.environ["JAVA_HOME"])+'\n'
+              +'export/android/debug_keystore = '+json.dumps(str(Path.home()/".android/debug.keystore"))+'\n'
+              +'export/android/debug_keystore_user = "androiddebugkey"\n'
+              +'export/android/debug_keystore_pass = "android"\n')
+          print("Offline map and DEM present; mobile default quality: medium.")
+          PY
+      - name: Install official Gradle Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$PROJECT/android/build" "$PROJECT/android/plugins"
+          unzip -qo "$TEMPLATES/android_source.zip" -d "$PROJECT/android/build"
+          printf '%s\n' '4.3.stable' > "$PROJECT/android/.build_version"
+          touch "$PROJECT/android/build/.gdignore"
+          chmod +x "$PROJECT/android/build/gradlew"
+          test -f "$PROJECT/android/build/build.gradle"
+      - name: Import assets and export signed APK with Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:' output/import.log; then exit 1; fi
+          "$GODOT" --headless --path "$PROJECT" --export-debug Android "$PWD/output/Serov-Walk-3D-0.20.apk" 2>&1 | tee output/export.log
+          test -s output/Serov-Walk-3D-0.20.apk
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Export failed|ERROR:' output/export.log; then exit 1; fi
+      - name: Verify APK signature and metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=output/Serov-Walk-3D-0.20.apk
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee output/signature.txt
+          "$TOOLS/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > output/manifest.txt
+          "$TOOLS/aapt2" dump badging "$APK" | tee output/apk-info.txt
+          "$TOOLS/aapt" dump badging "$APK" > output/legacy-badging.txt
+          grep -q "launchable-activity:" output/apk-info.txt
+          "$TOOLS/zipalign" -c -v 4 "$APK" > output/zipalign.txt
+          grep -q "com.uralvolnyhod.serovwalk" output/apk-info.txt
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          p=Path("output/Serov-Walk-3D-0.20.apk")
+          with ZipFile(p) as z:
+              names=z.namelist()
+              assert "AndroidManifest.xml" in names
+              assert any(x.startswith("lib/arm64-v8a/") and x.endswith(".so") for x in names)
+              assert any("serov_center_osm.json" in x for x in names), "Offline OSM map missing"
+              assert any("serov_dem.json" in x for x in names), "Offline terrain missing"
+              assert z.testzip() is None
+          print("APK_OK",p.stat().st_size)
+          PY
+          (cd output && sha256sum Serov-Walk-3D-0.20.apk > SHA256SUMS.txt)
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Serov-Walk-3D-0.20-APK
+          path: |
+            output/Serov-Walk-3D-0.20.apk
+            output/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-diagnostics
+          path: |
+            output/*.log
+            output/signature.txt
+            output/*.txt
+          if-no-files-found: warn
+
+      - name: Publish verified preview APK on GitHub Releases
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=v0.20-preview
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" output/Serov-Walk-3D-0.20.apk output/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" output/Serov-Walk-3D-0.20.apk output/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "Серов: Северный Урал 3D — 0.20 (предварительная сборка)" --notes "Версия 0.20 из локального проекта: обновлённый рельеф, дороги, фундаменты, текстуры, входы со ступенями. Исходная планировка центральной части Серова сохранена. Измерения высот и фасады приблизительные. APK подписан временным отладочным ключом; при несовпадении подписи старую установку потребуется удалить (с потерей локальных данных). На реальном Android-устройстве не тестировалась."
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets,isPrerelease
