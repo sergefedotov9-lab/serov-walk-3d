@@ -1,0 +1,39 @@
+name: Serov panorama and satellite cross-check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ci/reconstruction_audit.py'
+      - '.github/workflows/serov-reconstruction-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download exact offline city map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p base output
+          gh release download v0.20 --repo "$GITHUB_REPOSITORY" --pattern 'Serov3D-Godot-0.20-local.zip' --dir base
+          echo "bac4ab1b6f0a41cbe355a93747e814ea54d1222536647268971246741d08920a  base/Serov3D-Godot-0.20-local.zip" | sha256sum --check
+          unzip -q base/Serov3D-Godot-0.20-local.zip -d unpacked
+      - name: Compare georeferenced sources
+        run: |
+          set -euo pipefail
+          pip install 'shapely>=2.0,<3'
+          python -m py_compile ci/reconstruction_audit.py
+          python ci/reconstruction_audit.py unpacked/Serov3D-Godot-0.20 output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: serov-reconstruction-evidence
+          path: output/
+          if-no-files-found: warn
