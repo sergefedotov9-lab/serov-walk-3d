@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: serov-preview-033
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -323,7 +323,7 @@ jobs:
                   push_error("Local evening HDR sky or haze not active")
                   quit(1)
                   return
-              scene.teleport_024(Vector3(0,0,0),Vector3(10,0,0))
+              scene.teleport_024(Vector3(305,0,501),Vector3(309,0,506))
               if not await landed(scene.player):
                   push_error("Return trip to center failed")
                   quit(1)
@@ -449,7 +449,7 @@ jobs:
                   assert any(expected in x for x in names), f"Atmosphere asset missing: {expected}"
               for expected in ("street_details_032.json","street-detail-032-audit.json"):
                   assert any(expected in x for x in names), f"Street detail asset missing: {expected}"
-              for expected in ("preobrazhensky-cathedral","square-033.json","square_water_033","preobrazhenskaya_033"):
+              for expected in ("preobrazhensky-cathedral","square-033.json","square_water_033","preobrazhenskaya_033","cathedral_plaster_033"):
                   assert any(expected in x for x in names), f"Square asset missing: {expected}"
               assert z.testzip() is None
           print("APK_OK",p.stat().st_size)

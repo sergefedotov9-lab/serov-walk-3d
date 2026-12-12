@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil,sys,json
 p,model,out=map(Path,sys.argv[1:4]); out.mkdir(parents=True,exist_ok=True)
 here=Path(__file__).parent
-for d,f in [('scripts','preobrazhenskaya_033.gd'),('assets/shaders','square_jets_033.gdshader'),('assets/shaders','square_water_033.gdshader')]:
+for d,f in [('scripts','preobrazhenskaya_033.gd'),('assets/shaders','square_jets_033.gdshader'),('assets/shaders','square_water_033.gdshader'),('assets/shaders','cathedral_plaster_033.gdshader')]:
     shutil.copyfile(here/f,p/d/f)
 shutil.copyfile(model/'preobrazhensky-cathedral.glb',p/'assets/landmarks/preobrazhensky-cathedral.glb')
 def edit(path,changes):
@@ -15,7 +15,25 @@ def edit(path,changes):
 edit('scripts/world_builder.gd',[
 ('const STREET32 = preload("res://scripts/street_detail_032.gd")','''const STREET32 = preload("res://scripts/street_detail_032.gd")
 const SQUARE33 = preload("res://scripts/preobrazhenskaya_033.gd")
-const CATHEDRAL33 = "res://assets/landmarks/preobrazhensky-cathedral.glb"'''),
+const CATHEDRAL33 = "res://assets/landmarks/preobrazhensky-cathedral.glb"
+
+func square_pavers_033()->StandardMaterial3D:
+    if not materials.has("square_pavers_033"):
+        var stone:StandardMaterial3D=material("pavers").duplicate()
+        stone.albedo_color=Color("baa89f")
+        stone.normal_scale=.18
+        materials["square_pavers_033"]=stone
+    return materials["square_pavers_033"]
+
+func cathedral_finish_033(relief:bool)->ShaderMaterial:
+    var k:="cathedral_trim_033" if relief else "cathedral_wall_033"
+    if not materials.has(k):
+        var plaster:=ShaderMaterial.new()
+        plaster.shader=preload("res://assets/shaders/cathedral_plaster_033.gdshader")
+        plaster.set_shader_parameter("plaster",preload("res://assets/materials/plaster_albedo.png"))
+        plaster.set_shader_parameter("tint",Color("ebe7de") if relief else Color("d3cfc5"))
+        materials[k]=plaster
+    return materials[k]'''),
 ('    if terrain_active: append_streets_032(root,bounds)','''    if terrain_active:
         append_streets_032(root,bounds)
         if bounds.intersects(Rect2(-90,-100,200,185)):
@@ -27,8 +45,21 @@ const CATHEDRAL33 = "res://assets/landmarks/preobrazhensky-cathedral.glb"'''),
                 plaza_safe=false
                 break
         if plaza_safe:
-            mat_key="pavers"
+            mat_key="square_pavers_033"
     var left: Array[Vector3] = []'''),
+('    finish(parent,st,yard_surface_029() if close_yard and mat_key=="asphalt" else material(mat_key))',
+ '    finish(parent,st,square_pavers_033() if mat_key=="square_pavers_033" else (yard_surface_029() if close_yard and mat_key=="asphalt" else material(mat_key)))'),
+('    if key=="water":\n        finish(parent,st,flat_material("water_city",Color("3c626c"),0.35))',
+'''    var local_lawn:=key=="grass"
+    if local_lawn:
+        for q in ring:
+            if not Rect2(-88,-91,214,178).has_point(q):
+                local_lawn=false
+                break
+    if local_lawn:
+        finish(parent,st,terrain_material())
+    elif key=="water":
+        finish(parent,st,flat_material("water_city",Color("3c626c"),0.35))'''),
 ('    var roof_spec: Dictionary = roof_geometry_spec(pts,building,h)','''    var cathedral_scene:PackedScene=null
     if str(building.get("osm_id",""))=="92832637":
         cathedral_scene=load(CATHEDRAL33) as PackedScene
@@ -46,6 +77,11 @@ const CATHEDRAL33 = "res://assets/landmarks/preobrazhensky-cathedral.glb"'''),
         parent.add_child(c)
         c.position=Vector3(76.998,base_y,37.215)
         c.rotation.y=0.0861
+        for mesh_node in c.find_children("*","MeshInstance3D",true,false):
+            for surface in range(mesh_node.mesh.get_surface_count()):
+                var imported:Material=mesh_node.mesh.surface_get_material(surface)
+                if imported!=null and imported.resource_name.begins_with("Cathedral") and imported.resource_name.contains("plaster"):
+                    mesh_node.set_surface_override_material(surface,cathedral_finish_033(imported.resource_name.contains("relief")))
         for step in range(6):
             var stair:=CollisionShape3D.new()
             var shape:=BoxShape3D.new()
@@ -58,6 +94,19 @@ const CATHEDRAL33 = "res://assets/landmarks/preobrazhensky-cathedral.glb"'''),
             c.add_child(static_stairs)
         return''')])
 edit('scripts/main.gd',[
+('var yard_lighting_ready_031: bool=false','var yard_lighting_ready_031: bool=false\nvar square_lighting_033: bool=false'),
+('    if want==yard_sun_029 and yard_lighting_ready_031:return','''    var square_now:bool=stream_027!=null and not night and Vector2(player.position.x,player.position.z).distance_to(Vector2(15,9))<149.0
+    if want==yard_sun_029 and square_now==square_lighting_033 and yard_lighting_ready_031:return
+    square_lighting_033=square_now'''),
+('    environment.sky=get_yard_sky_031() if want else base_sky_031','''    environment.sky=get_yard_sky_031() if want or square_now else base_sky_031
+    if square_now:
+        sun.rotation_degrees=Vector3(-32,107,0)
+        sun.light_energy=1.16
+        sun.light_color=Color("fff0da")
+        environment.ambient_light_color=Color("d9e3ed")
+        environment.ambient_light_energy=.55
+        environment.fog_density=.00052
+        environment.tonemap_exposure=.78'''),
 ('    var start:=Vector3.ZERO','    var start:=Vector3(-28,0,32)'),
 ('    player.begin_walk(spawn,grid.area.grow(-8.0))','''    stream_027.prime(Vector3(77,0,37))
     stream_027.prime(Vector3(35,0,-40))

@@ -27,7 +27,20 @@ func make(parent:Node3D,builder:RefCounted,bounds:Rect2)->void:
     var owns_basin:=bounds.has_point(Vector2(FOUNTAIN.x,FOUNTAIN.z))
     var owns_rotunda:=bounds.has_point(Vector2(34.85,-40.12))
     var owns_beds:=bounds.has_point(Vector2(-17.0,60.0))
-    if props.is_empty() and not owns_basin and not owns_rotunda and not owns_beds:return
+    var grove:Array=[]
+    # Groups inside the lawns, leaving the radial walks and cathedral approach open.
+    for row in [
+        [-70,-44,7.8,0],[-65,-56,6.6,0],[-56,-59,7.2,0],[-47,-62,5.9,1],
+        [-11,-70,8.0,0],[4,-72,8.2,0],[18,-74,7.1,0],[29,-70,5.8,1],
+        [-71,4,7.2,0],[-65,10,5.9,1],[-74,32,7.0,0],[-72,46,6.0,0],
+        [-57,71,7.2,0],[-35,76,6.6,0],[-15,79,6.4,0],[8,77,5.5,0],
+        [54,16,5.7,1],[56,25,4.4,1],[55,52,5.0,1],[57,57,4.0,1],
+        [65,56,4.0,1],[69,61,3.8,1],[91,54,4.2,1],[94,58,4.0,1],
+        [113,24,7.4,0],[115,42,7.5,0],[94,70,6.0,0],[106,71,6.8,0],
+        [31,60,1.3,0],[24,54,1.3,0],[33,51,1.25,0],[33,28,1.3,0]
+    ]:
+        if bounds.has_point(Vector2(row[0],row[1])):grove.append(row)
+    if props.is_empty() and grove.is_empty() and not owns_basin and not owns_rotunda and not owns_beds:return
     root=Node3D.new()
     root.name="PreobrazhenskayaSquare033"
     parent.add_child(root)
@@ -40,6 +53,9 @@ func make(parent:Node3D,builder:RefCounted,bounds:Rect2)->void:
             bin(q)
         if i%2==0:
             lamp(b.on_ground(p+Vector3(-1.5,0,-0.75)))
+    for row in grove:
+        var p:Vector3=b.on_ground(Vector3(float(row[0]),0,float(row[1])))
+        plant(p,float(row[2]),int(row[3])==1)
     if owns_basin:
         fountain()
     if owns_rotunda:
@@ -76,7 +92,18 @@ func piece(kind:String,c:Color,p:Vector3,s:Vector3,yaw:float=0.0)->void:
     var key:=kind+c.to_html(false)
     if not surfaces.has(key):
         var mesh:PrimitiveMesh
-        if kind=="box": mesh=BoxMesh.new()
+        if kind=="leaf":
+            var canopy:=QuadMesh.new()
+            var leaf:=StandardMaterial3D.new()
+            leaf.albedo_texture=preload("res://assets/materials/leaf_cluster.png")
+            leaf.albedo_color=c
+            leaf.cull_mode=BaseMaterial3D.CULL_DISABLED
+            leaf.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+            leaf.alpha_scissor_threshold=.43
+            leaf.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+            canopy.material=leaf
+            mesh=canopy
+        elif kind=="box": mesh=BoxMesh.new()
         else:
             var tube:=CylinderMesh.new()
             tube.top_radius=0.5
@@ -85,12 +112,32 @@ func piece(kind:String,c:Color,p:Vector3,s:Vector3,yaw:float=0.0)->void:
             tube.radial_segments=10
             tube.rings=0
             mesh=tube
-        mesh.material=mat(c)
+        if kind!="leaf":mesh.material=mat(c)
         surfaces[key]=[mesh]
     surfaces[key].append(Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(s),p))
 
 func orient(p:Vector3,o:Vector3,y:float)->Vector3:
     return p+o.rotated(Vector3.UP,y)
+
+func plant(p:Vector3,h:float,conifer:bool)->void:
+    var trunk_h:=h*(.78 if conifer else .65)
+    piece("cyl",Color("7d7262"),p+Vector3.UP*trunk_h*.5,Vector3(h*.032,trunk_h,h*.032))
+    var phase:=sin(p.x*.458+p.z*.151)*PI
+    var c:=Color("8eae99") if conifer else Color("b0bda1")
+    if conifer:
+        for i in range(7):
+            var t:=float(i)/6.0
+            var hh:=lerpf(1.0,.62,t)*h*.44
+            var r:=lerpf(.72,.20,t)*h
+            for j in range(4):
+                piece("leaf",c,p+Vector3.UP*h*lerpf(.31,.88,t),Vector3(r,hh,1),phase+j*PI/4+i*.31)
+    else:
+        for i in range(7):
+            var a:=phase+i*2.399963
+            var rr:=h*.19*sin(i*1.013)
+            var o:=Vector3(cos(a)*rr,h*(.63+.043*i),sin(a)*rr)
+            var sz:=h*(.52-.021*i)
+            for j in range(3):piece("leaf",c,p+o,Vector3(sz,sz*.88,1),a+j*PI/3)
 
 func bench(p:Vector3,y:float)->void:
     for side in [-0.71,0.71]:
@@ -145,7 +192,7 @@ func round_collision(p:Vector3,r:float,h:float)->void:
     root.add_child(body)
 
 func fountain()->void:
-    var deck:=ring(FOUNTAIN,8.0,17.92,.048,.048,b.material("pavers"),true)
+    var deck:=ring(FOUNTAIN,8.0,17.92,.048,.048,b.square_pavers_033(),true)
     deck.name="FountainPavedForecourt033"
     ring(FOUNTAIN,13.25,13.47,.056,.056,mat(DECK),true)
     ring(FOUNTAIN,16.9,17.15,.056,.056,mat(DECK.lightened(.18)),true)
@@ -203,7 +250,7 @@ func rotunda()->void:
     var p:Vector3=b.on_ground(g,.12)
     var pale:=Color("e2dacf")
     var iron:=Color("56515a")
-    ring(g,0,4.31,.063,.063,b.material("pavers"),true)
+    ring(g,0,4.31,.063,.063,b.square_pavers_033(),true)
     ring(p,0,3.07,.15,.15,mat(DECK))
     ring(p,3.07,3.09,.15,-.35,mat(DECK))
     for i in range(8):
