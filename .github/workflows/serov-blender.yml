@@ -1,0 +1,67 @@
+name: Serov Blender asset pipeline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/blender_rodina.py'
+      - '.github/workflows/serov-blender.yml'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch verified offline map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p base output
+          gh release download v0.20 --repo "$GITHUB_REPOSITORY" --pattern 'Serov3D-Godot-0.20-local.zip' --dir base
+          echo "bac4ab1b6f0a41cbe355a93747e814ea54d1222536647268971246741d08920a  base/Serov3D-Godot-0.20-local.zip" | sha256sum --check
+          unzip -q base/Serov3D-Godot-0.20-local.zip -d unpacked
+      - name: Install Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender
+          blender --version
+      - name: Export pilot model
+        run: |
+          set -euo pipefail
+          blender -b -t 2 -P tools/blender_rodina.py -- unpacked/Serov3D-Godot-0.20/data/serov_center_osm.json output | tee output/blender.log
+          grep -q '^BLENDER_EXPORT_OK' output/blender.log
+          test -s output/rodina-proxy.glb
+          test -s output/rodina-proxy.blend
+      - name: Check GLB import in Godot 4.3
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+          mkdir -p import-test
+          cp output/rodina-proxy.glb import-test/
+          printf 'config_version=5\n[application]\nconfig/name="Serov GLB Test"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n' > import-test/project.godot
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path import-test --editor --import 2>&1 | tee output/godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/godot-import.log; then exit 1; fi
+          cat > import-test/verify.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              var resource = load("res://rodina-proxy.glb")
+              if not resource is PackedScene:
+                  quit(1)
+                  return
+              var instance = resource.instantiate()
+              root.add_child(instance)
+              print("GLB_IMPORT_OK")
+              quit()
+          GDSCRIPT
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path import-test --script res://verify.gd 2>&1 | tee output/godot-test.log
+          grep -q '^GLB_IMPORT_OK' output/godot-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rodina-blender-pilot
+          path: output/
+          if-no-files-found: warn
