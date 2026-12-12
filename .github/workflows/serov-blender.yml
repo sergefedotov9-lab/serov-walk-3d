@@ -28,12 +28,19 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          if ! blender -b --python-exit-code 1 --python-expr 'import numpy; print("NUMPY_OK",numpy.__version__)'; then
+            curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            mkdir -p /tmp/blender-official
+            tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender-official
+            echo /tmp/blender-official >> "$GITHUB_PATH"
+            /tmp/blender-official/blender -b --python-exit-code 1 --python-expr 'import numpy; print("NUMPY_OK",numpy.__version__)'
+          fi
           blender --version
       - name: Export pilot model
         run: |
           set -euo pipefail
-          blender -b -t 2 -P tools/blender_rodina.py -- unpacked/Serov3D-Godot-0.20/data/serov_center_osm.json output | tee output/blender.log
+          blender -b -t 2 --python-exit-code 1 -P tools/blender_rodina.py -- unpacked/Serov3D-Godot-0.20/data/serov_center_osm.json output | tee output/blender.log
           grep -q '^BLENDER_EXPORT_OK' output/blender.log
           test -s output/rodina-proxy.glb
           test -s output/rodina-proxy.blend
@@ -62,6 +69,58 @@ jobs:
           GDSCRIPT
           /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path import-test --script res://verify.gd 2>&1 | tee output/godot-test.log
           grep -q '^GLB_IMPORT_OK' output/godot-test.log
+      - name: Validate GLB in the actual Serov project
+        run: |
+          set -euo pipefail
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          mkdir -p "$PROJECT/assets/landmarks"
+          cp output/rodina-proxy.glb "$PROJECT/assets/landmarks/"
+          cp output/rodina-proxy.json "$PROJECT/data/"
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/serov-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/serov-import.log; then exit 1; fi
+          cat > "$PROJECT/ci_rodina_import.gd" <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize() -> void:
+              call_deferred("verify")
+          func verify() -> void:
+              var resource = load("res://assets/landmarks/rodina-proxy.glb")
+              if not resource is PackedScene:
+                  quit(1)
+                  return
+              var scene = load("res://scenes/Main.tscn").instantiate()
+              root.add_child(scene)
+              await process_frame
+              if not scene.builder.terrain_active or scene.data.get("buildings",[]).size()!=922:
+                  push_error("Base city did not load")
+                  quit(1)
+                  return
+              var metadata: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rodina-proxy.json"))
+              var xz: Array = metadata["godot_position_xz"]
+              var site := Vector3(float(xz[0]),0.0,float(xz[1]))
+              var model: Node3D = resource.instantiate()
+              scene.add_child(model)
+              model.position=scene.builder.on_ground(site,0.0)
+              var meshes = model.find_children("*","MeshInstance3D",true,false)
+              if meshes.is_empty() or not model.position.is_finite():
+                  push_error("Model placement invalid")
+                  quit(1)
+                  return
+              print("RODINA_CITY_IMPORT_OK ",model.position," meshes=",meshes.size())
+              model.queue_free()
+              scene.queue_free()
+              await process_frame
+              quit()
+          GDSCRIPT
+          "$GODOT" --headless --path "$PROJECT" --script res://ci_rodina_import.gd 2>&1 | tee output/serov-model-test.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/serov-model-test.log; then exit 1; fi
+          grep -q '^RODINA_CITY_IMPORT_OK' output/serov-model-test.log
+      - name: Inspect replacement interface for next integration
+        if: always()
+        run: |
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          grep -nE 'func (building_mesh|on_ground|build|apply_map)|building_mesh\(|"osm_id"|"id":' "$PROJECT/scripts/"*.gd > output/integration-interface.txt || true
+          cat output/integration-interface.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
