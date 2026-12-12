@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tools/blender_rodina.py'
+      - 'tools/panorama_stations.py'
       - '.github/workflows/serov-blender.yml'
 permissions:
   contents: read
@@ -22,6 +23,8 @@ jobs:
           gh release download v0.20 --repo "$GITHUB_REPOSITORY" --pattern 'Serov3D-Godot-0.20-local.zip' --dir base
           echo "bac4ab1b6f0a41cbe355a93747e814ea54d1222536647268971246741d08920a  base/Serov3D-Godot-0.20-local.zip" | sha256sum --check
           unzip -q base/Serov3D-Godot-0.20-local.zip -d unpacked
+      - name: Generate panorama review stations
+        run: python3 tools/panorama_stations.py unpacked/Serov3D-Godot-0.20/data/serov_center_osm.json output
       - name: Install Blender
         run: |
           sudo apt-get update -qq
