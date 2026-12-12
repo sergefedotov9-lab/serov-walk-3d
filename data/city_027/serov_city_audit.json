@@ -1,0 +1,68 @@
+{
+  "coverage": {
+    "coordinate_order": "west,south,east,north; WGS84",
+    "bbox": [
+      60.4304676,
+      59.5641516,
+      60.7222083,
+      59.6630965
+    ],
+    "quadrants": 4,
+    "approx_east_west_km": 16.47,
+    "approx_north_south_km": 11.02,
+    "old_terrain_km": [
+      3.21,
+      2.67
+    ],
+    "city_osm_outline_way": 26300994,
+    "includes_surrounding_area_inside_rectangle": true
+  },
+  "raw_unique": {
+    "node": 104843,
+    "way": 20409,
+    "relation": 252
+  },
+  "old_map_counts": {
+    "barrier": 21,
+    "building": 922,
+    "footway": 357,
+    "land": 146,
+    "park": 9,
+    "parking": 1,
+    "road": 390,
+    "sport": 1
+  },
+  "city_features": {
+    "barrier": 1150,
+    "building": 13050,
+    "footway": 1139,
+    "land": 1212,
+    "park": 24,
+    "parking": 127,
+    "pavement": 2,
+    "point": 319,
+    "rail": 648,
+    "road": 2505,
+    "sport": 56,
+    "tree": 2,
+    "water": 49,
+    "waterway": 98
+  },
+  "city_way_coordinates_missing": 0,
+  "unresolved_area_relations": [],
+  "known_limits": [
+    "OSM mapping is not a land survey; no road widths, missing objects or local elevations were invented.",
+    "The rectangle is not the municipal district; it contains the place=city outline and surroundings.",
+    "Building heights missing from OSM remain unknown.",
+    "Bridge deck and tunnel elevations are not available.",
+    "The old Godot renderer is not optimized for the whole city at once; separately prepare terrain, water and streaming chunks."
+  ],
+  "bbox": [
+    60.4304676,
+    59.5641516,
+    60.7222083,
+    59.6630965
+  ],
+  "source": "https://api.openstreetmap.org/api/0.6/map.json",
+  "copyright": "© OpenStreetMap contributors; ODbL 1.0; https://www.openstreetmap.org/copyright"
+}
