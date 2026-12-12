@@ -11,7 +11,7 @@ var paint: Dictionary={
     "wood":Color("7d6249"),"steel":Color("626765"),"pole":Color("828687"),"lamp":Color("d4cab6"),
     "tire":Color("272625"),"wheel":Color("938d83"),"glass":Color("526271"),
     "car_red":Color("985749"),"car_blue":Color("68838b"),"headlight":Color("eee3cb"),
-    "taillight":Color("993e32"),"dust":Color("524a3d")
+    "taillight":Color("993e32"),"dust":Color("524a3d"),"threshold":Color("7e7770")
 }
 
 func st(key: String) -> SurfaceTool:
@@ -148,6 +148,54 @@ func court()->void:
         var p3:Vector2=c+Vector2(cos(a),sin(a))*4.38
         quad("court_line",at(p0.x,p0.y,.06),at(p1.x,p1.y,.06),at(p2.x,p2.y,.06),at(p3.x,p3.y,.06))
 
+func entrances()->void:
+    var models: Array=world.get_parent().find_children("Lenina238ABlender029","Node3D",true,false)
+    if models.is_empty():return
+    var shell:Node3D=models[0] as Node3D
+    var east:=Vector3(2700.79,0,-260.36)
+    var west:=Vector3(2571.25,0,-245.02)
+    var along:Vector3=(west-east).normalized()
+    var outward:=Vector3(along.z,0,along.x)
+    var bay_count:int=roundi(east.distance_to(west)/3.13)
+    var collision:SurfaceTool=b.start_surface()
+    var ramp_count:=0
+    var rotation:float=atan2(-along.z,along.x)
+    for i in range(3,bay_count,7):
+        var c:Vector3=east.lerp(west,(float(i)+.5)/bay_count)
+        var off:float=.93
+        var grade:float=b.elevation(c+outward*off)
+        var top:float=shell.position.y+.43
+        var rise:float=top-grade
+        if rise<.22 or rise>3.5:continue
+        var count:int=clampi(ceili(rise/.169),2,21)
+        var depth:float=float(count)*.33
+        var foot:Vector3=c+outward*(off+depth)
+        grade=b.elevation(foot)
+        rise=top-grade
+        if rise<.22 or rise>3.65:continue
+        count=clampi(ceili(rise/.177),2,22)
+        var riser:float=rise/count
+        for j in range(count):
+            var p:Vector3=c+outward*(off+depth*(1.0-(float(j)+.5)/count))
+            p.y=grade+riser*(float(j)+.5)
+            box("threshold",p,Vector3(2.06,riser+.08,depth/count+.026),rotation)
+        var start:Vector3=foot
+        start.y=grade+.03
+        var target:Vector3=c+outward*.34
+        target.y=top
+        b.quad(collision,start-along*.96,start+along*.96,target+along*.96,target-along*.96,1.92,depth,Vector3.UP)
+        for side in [-.93,.93]:
+            var a:Vector3=start+along*side
+            var d:Vector3=target+along*side
+            tube("steel",a,a+Vector3.UP*.94,.028,.028,5)
+            tube("steel",d,d+Vector3.UP*.94,.028,.028,5)
+            tube("steel",a.lerp(d,.51),a.lerp(d,.51)+Vector3.UP*.94,.028,.028,5)
+            tube("steel",a+Vector3.UP*.94,d+Vector3.UP*.94,.033,.033,6)
+        ramp_count+=1
+    if ramp_count>0:
+        var invisible:MeshInstance3D=b.finish(world,collision,b.flat_material("yard_ramp_collision",Color.WHITE,1.0),true)
+        invisible.hide()
+
 func build(parent: Node3D,builder)->void:
     b=builder
     rng.seed=238029
@@ -155,6 +203,7 @@ func build(parent: Node3D,builder)->void:
     world.name="ResidentialCourtyard029"
     parent.add_child(world)
     court()
+    entrances()
     # Dressed positions are illustrative; none change mapped carriageways or polygons.
     for q in [[2590.,-278.,8.0,true],[2608.,-333.,8.8,true],[2666.,-320.,9.2,true],[2687.,-287.,7.1,false],[2575.,-260.,9.1,true],[2641.,-283.,7.4,false],[2669.,-275.,7.9,true],[2638.,-335.,9.4,true]]:
         tree(q[0],q[1],q[2],q[3])

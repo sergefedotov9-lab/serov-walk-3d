@@ -81,15 +81,15 @@ repl('    if dkm_scene != null:\n        var dkm: Node3D',f'''    if yard_scene!
                 var imported:StandardMaterial3D=mesh_node.mesh.surface_get_material(index) as StandardMaterial3D
                 if imported==null:continue
                 var part: String=imported.resource_name.to_lower()
-                var tint:Color=imported.albedo_color
+                var yard_tint:Color=imported.albedo_color
                 if part.begins_with("panel ") and not part.ends_with("seams"):
-                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"plaster_aged" if part.ends_with("repairs") else "panel",tint.lightened(.20),.92))
+                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"plaster_aged" if part.ends_with("repairs") else "panel",yard_tint.lightened(.20),.92))
                 elif part.contains("plinth") or part=="threshold":
-                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"concrete",tint.lightened(.23),.63))
+                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"concrete",yard_tint.lightened(.23),.63))
                 elif part.contains("balcony") or part.contains("rusted"):
-                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"roof_metal",tint.lightened(.20),1.03))
+                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"roof_metal",yard_tint.lightened(.20),1.03))
                 elif part.contains("bitumen"):
-                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"asphalt",tint.lightened(.33),.52))
+                    mesh_node.set_surface_override_material(index,landmark_finish_028("yard_029_"+part,"asphalt",yard_tint.lightened(.33),.52))
         print("LENINA238A_DETAIL_OK ",yard.position)
     if dkm_scene != null:
         var dkm: Node3D''')
