@@ -1,0 +1,397 @@
+name: Serov 0.30 - inhabited courtyard finish
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - serov-030-courtyard-finish
+permissions:
+  contents: read
+concurrency:
+  group: serov-preview-030
+  cancel-in-progress: false
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact local 0.20 source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p base output
+          gh release download v0.20 --repo "$GITHUB_REPOSITORY" --pattern 'Serov3D-Godot-0.20-local.zip' --dir base
+          echo "bac4ab1b6f0a41cbe355a93747e814ea54d1222536647268971246741d08920a  base/Serov3D-Godot-0.20-local.zip" | sha256sum --check
+          unzip -tq base/Serov3D-Godot-0.20-local.zip
+      - name: Rebuild reference-based Rodina facade
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y blender python3-numpy
+          if ! blender -b --python-exit-code 1 --python-expr 'import numpy'; then
+            curl -fsSL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+            mkdir -p /tmp/blender-official
+            tar -xJf /tmp/blender.tar.xz --strip-components=1 -C /tmp/blender-official
+            export PATH="/tmp/blender-official:$PATH"
+          fi
+          unzip -q base/Serov3D-Godot-0.20-local.zip '*/data/serov_center_osm.json' -d pilot-input
+          blender -b -t 2 --python-exit-code 1 -P tools/blender_rodina.py -- pilot-input/Serov3D-Godot-0.20/data/serov_center_osm.json blender-pilot | tee output/blender.log
+          grep -q '^BLENDER_EXPORT_OK' output/blender.log
+          blender -b -t 2 --python-exit-code 1 -P tools/blender_dkm.py -- pilot-input/Serov3D-Godot-0.20/data/serov_center_osm.json dkm-pilot | tee output/blender-dkm.log
+          grep -q '^DKM_BLENDER_OK' output/blender-dkm.log
+          cat data/city_027/city-osm.*.gzpart | gzip -dc > /tmp/serov-city-yard-source.json
+          blender -b -t 2 --python-exit-code 1 -P ci/blender_yard_029.py -- /tmp/serov-city-yard-source.json yard-pilot | tee output/blender-yard.log
+          grep -q '^SEROV_YARD_BLENDER_OK' output/blender-yard.log
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDKMANAGER" ]]; then
+            SDKMANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses > /dev/null
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://github.com/godotengine/godot-builds/releases/download/4.3-stable
+          curl -fL --retry 3 "$BASE/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.3-stable_linux.x86_64
+          curl -fL --retry 3 "$BASE/Godot_v4.3-stable_export_templates.tpz" -o /tmp/templates.tpz
+          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TEMPLATES"
+          unzip -q -j /tmp/templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/android_source.zip' 'templates/version.txt' -d "$TEMPLATES"
+          test -s "$TEMPLATES/android_debug.apk"
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --version
+      - name: Install geometry dependency
+        run: python3 -m pip install --break-system-packages 'shapely>=2.0,<3' 'Pillow>=10,<13'
+      - name: Prepare offline Android edition and temporary debug signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -q base/Serov3D-Godot-0.20-local.zip -d unpacked
+          mkdir -p output "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -noprompt -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          p=Path("unpacked/Serov3D-Godot-0.20")
+          assert (p/"project.godot").is_file()
+          assert (p/"data/serov_center_osm.json").stat().st_size>10000
+          assert (p/"data/serov_dem.json").stat().st_size>1000
+          from hashlib import sha256
+          assert sha256((p/"data/serov_dem.json").read_bytes()).hexdigest()=="6c2b2894664cec6452e66f7e7ba3177626bb74a19a8cb2ec0aaae43aa7d9323f"
+          assert sha256((p/"data/serov_center_osm.json").read_bytes()).hexdigest()=="ea8b64af6837e94a1bc54a4a659cf777dc457c35a3c33c7ec66b66abdcf91a05"
+          dem=json.loads((p/"data/serov_dem.json").read_text())
+          assert (dem["cols"],dem["rows"])==(215,179)
+          plans=json.loads((p/"data/estimated_access_020.json").read_text())
+          assert sum(map(len,plans.values()))==918
+          import subprocess
+          subprocess.run(["python3","ci/lenina_reference_audit.py",str(p),"output"],check=True)
+          for report_path in [p/"data/lenina-reference-audit.json",Path("output/lenina-reference-audit.json")]:
+              report=json.loads(report_path.read_text())
+              report["base"]="0.20 local source archive; no panorama imagery"
+              report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          subprocess.run(["python3","ci/visual_reference_022.py",str(p),"output"],check=True)
+          subprocess.run(["python3","ci/upgrade_024.py",str(p),"output"],check=True)
+          subprocess.run(["python3","ci/integrate_rodina_025.py",str(p),"blender-pilot","output"],check=True)
+          subprocess.run(["python3","ci/materials_026.py",str(p),"output"],check=True)
+          subprocess.run(["python3","ci/apply_rodina_map_026.py",str(p)],check=True)
+          import gzip, shutil
+          for prefix, destination in (
+              ("city-osm", Path("output")/"city-source.json"),
+              ("city-dem", p/"data/serov_city_dem.json"),
+          ):
+              chunks=sorted(Path("data/city_027").glob(prefix+".*.gzpart"))
+              assert chunks,prefix
+              destination.write_bytes(gzip.decompress(b"".join(f.read_bytes() for f in chunks)))
+          subprocess.run(["python3","ci/make_city_tiles.py","output/city-source.json",str(p/"data/city_tiles"),str(p/"data/serov_center_osm.json")],check=True)
+          subprocess.run(["python3","ci/install_dkm.py",str(p),"dkm-pilot"],check=True)
+          subprocess.run(["python3","ci/patch_stream.py",str(p)],check=True)
+          shutil.copyfile("ci/city_stream.gd",p/"scripts/city_stream.gd")
+          subprocess.run(["python3","ci/textures_028.py",str(p),"output"],check=True)
+          subprocess.run(["python3","ci/install_yard_029.py",str(p),"yard-pilot","output"],check=True)
+          subprocess.run(["python3","ci/install_yard_finish_030.py",str(p),"output"],check=True)
+          g=p/"scripts/terrain_grid.gd"
+          g.write_text(g.read_text().replace("datum=float(values[0])",'datum=float(raw.get("datum",values[0]))'))
+          with (p/"data/ATTRIBUTION.txt").open("a") as f:
+              f.write("\nСеров: городские контуры и окружение © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright\n"
+                      "Городской рельеф: Copernicus GLO-30, https://registry.opendata.aws/copernicus-dem/ ; DSM, не наземная съемка.\n"
+                      "ДКМ, Кузьмина, 1: архитектурная модель по открытым визуальным референсам Wiki Commons, без встраивания фотографий. Ссылки: dkm-serov.json\n")
+          shutil.copyfile("data/city_027/serov_city_audit.json",p/"data/serov-city-audit.json")
+          Path("output/city-source.json").unlink()
+
+
+          cfg=p/"export_presets.cfg"
+          s=cfg.read_text()
+          def put(key,value):
+              global s
+              pattern=r"(?m)^"+re.escape(key)+r"=.*$"
+              if re.search(pattern,s):
+                  s=re.sub(pattern,lambda _:key+"="+value,s)
+              else:
+                  s+="\n"+key+"="+value+"\n"
+          for key,value in {
+              "include_filter":'"data/*.geojson,data/*.json,data/*.txt,data/city_tiles/*.json"',
+              "exclude_filter":'"ci_*.gd,tools/*"',
+              "package/unique_name":'"com.uralvolnyhod.serovwalk.preview030"',
+              "package/name":'"Серов 3D: двор 0.30"',
+              "version/code":"30",
+              "version/name":'"0.30-courtyard-preview"',
+              "package/signed":"true",
+              "architectures/arm64-v8a":"true",
+              "architectures/armeabi-v7a":"true",
+              "gradle_build/use_gradle_build":"true",
+              "gradle_build/export_format":"0",
+              "gradle_build/min_sdk":'"24"',
+              "gradle_build/target_sdk":'"34"',
+              "keystore/debug":json.dumps(str(Path.home()/".android/debug.keystore")),
+              "keystore/debug_user":'"androiddebugkey"',
+              "keystore/debug_password":'"android"',
+              "permissions/internet":"false"
+          }.items(): put(key,value)
+          cfg.write_text(s)
+          settings=Path.home()/".config/godot/editor_settings-4.3.tres"
+          settings.write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+              +'export/android/android_sdk_path = '+json.dumps(os.environ["ANDROID_HOME"])+'\n'
+              +'export/android/java_sdk_path = '+json.dumps(os.environ["JAVA_HOME"])+'\n'
+              +'export/android/debug_keystore = '+json.dumps(str(Path.home()/".android/debug.keystore"))+'\n'
+              +'export/android/debug_keystore_user = "androiddebugkey"\n'
+              +'export/android/debug_keystore_pass = "android"\n')
+          print("Offline map and DEM present; fixed highest existing quality.")
+          PY
+      - name: Install official Gradle Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$PROJECT/android/build" "$PROJECT/android/plugins"
+          unzip -qo "$TEMPLATES/android_source.zip" -d "$PROJECT/android/build"
+          printf '%s\n' '4.3.stable' > "$PROJECT/android/.build_version"
+          touch "$PROJECT/android/build/.gdignore"
+          chmod +x "$PROJECT/android/build/gradlew"
+          test -f "$PROJECT/android/build/build.gradle"
+      - name: Render and test citywide streaming on Godot Mobile Vulkan
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/smoke-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/smoke-import.log; then exit 1; fi
+          python3 ci/textures_028.py --configure-imports "$PROJECT"
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/texture-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/texture-import.log; then exit 1; fi
+          cat > "$PROJECT/ci_smoke.gd" <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize()->void:
+              call_deferred("verify")
+          func landed(actor: CharacterBody3D)->bool:
+              for frame in range(90): await physics_frame
+              return actor.is_on_floor()
+          func verify()->void:
+              var scene=load("res://scenes/Main.tscn").instantiate()
+              root.add_child(scene)
+              await process_frame
+              if scene.stream_027==null or not scene.builder.terrain_active or not await landed(scene.player):
+                  push_error("CITY027 initial terrain/stream/spawn failed")
+                  quit(1)
+                  return
+              var checks=[["DKM",Vector3(314,0,825),Vector3(300,0,741),"DKMBlender027"],["Rodina",Vector3(785,0,3),Vector3(794,0,-13),"RodinaBlender025"],["Southwest",Vector3(-3500,0,3200),Vector3(-3490,0,3200),""],["Northwest",Vector3(-4320,0,-4200),Vector3(-4300,0,-4200),""]]
+              for station in checks:
+                  scene.teleport_024(station[1],station[2])
+                  if not await landed(scene.player):
+                      push_error("CITY027 player not grounded " + station[0])
+                      quit(1)
+                      return
+                  if not station[3].is_empty() and scene.find_children(station[3],"Node3D",true,false).size()!=1:
+                      push_error("CITY027 landmark missing or duplicative " + station[0])
+                      quit(1)
+                      return
+                  await RenderingServer.frame_post_draw
+                  var path = OS.get_environment("SCREENSHOT_DIR").path_join("city027-%s.png" % station[0])
+                  if root.get_texture().get_image().save_png(path)!=OK:
+                      push_error("CITY027 screenshot failed")
+                      quit(1)
+                      return
+                  print("CITY027_STATION_OK ",station[0]," ",scene.player.position," loaded=",scene.stream_027.loaded.size())
+              var materials_cache: Dictionary=scene.builder.materials
+              for key in ["terrain_city_028","dkm_wall_028","rodina_panel_028","plaster"]:
+                  if not materials_cache.has(key):
+                      push_error("Material missing: "+key)
+                      quit(1)
+                      return
+              var renderer_mat: StandardMaterial3D=scene.builder.material("plaster")
+              if renderer_mat.albedo_texture == null or renderer_mat.normal_texture == null or renderer_mat.roughness_texture == null:
+                  push_error("Plaster maps missing")
+                  quit(1)
+                  return
+              print("CITY027_OK")
+              scene.teleport_024(Vector3(307,0,762),Vector3(302,0,742))
+              if not await landed(scene.player):
+                  push_error("Material closeup spawn failed")
+                  quit(1)
+                  return
+              scene.player.head.rotation.x=0.15
+              await RenderingServer.frame_post_draw
+              if root.get_texture().get_image().save_png(OS.get_environment("SCREENSHOT_DIR").path_join("city028-DKM-detail.png"))!=OK:
+                  push_error("Material closeup capture failed")
+                  quit(1)
+                  return
+              print("TEXTURES028_RENDER_OK")
+              scene.teleport_024(Vector3(2636.5,0.0,-268.0),Vector3(2643.0,0.0,-248.0))
+              if not await landed(scene.player):
+                  push_error("Courtyard spawn failed")
+                  quit(1)
+                  return
+              var yard_models=scene.find_children("Lenina238ABlender029","Node3D",true,false)
+              var yard_props=scene.find_children("ResidentialCourtyard029","Node3D",true,false)
+              if yard_models.size()!=1 or yard_props.size()!=1 or not scene.yard_sun_029 or scene.player.position.distance_to(Vector3(2636.5,scene.player.position.y,-268.0))>40.0:
+                  push_error("Courtyard placement, lighting or model check failed")
+                  quit(1)
+                  return
+              var cam:=Camera3D.new()
+              scene.add_child(cam)
+              cam.fov=67
+              cam.current=true
+              var point:=Vector3(2647,0,-286)
+              cam.global_position=scene.builder.on_ground(point,1.72)
+              cam.look_at(scene.builder.on_ground(Vector3(2646,0,-245),7.2))
+              await process_frame
+              await RenderingServer.frame_post_draw
+              if root.get_texture().get_image().save_png(OS.get_environment("SCREENSHOT_DIR").path_join("lenina030-street.png"))!=OK:
+                  push_error("Courtyard street capture failed")
+                  quit(1)
+                  return
+              cam.global_position=scene.builder.on_ground(Vector3(2691,0,-320),25.0)
+              cam.look_at(scene.builder.on_ground(Vector3(2642,0,-258),6.8))
+              await process_frame
+              await RenderingServer.frame_post_draw
+              if root.get_texture().get_image().save_png(OS.get_environment("SCREENSHOT_DIR").path_join("lenina030-elevated.png"))!=OK:
+                  push_error("Courtyard elevated capture failed")
+                  quit(1)
+                  return
+              print("YARD029_RENDER_OK meshes=",yard_models[0].find_children("*","MeshInstance3D",true,false).size())
+              if not scene.builder.materials.has("weather_030_panel 0"):
+                  push_error("Weathered wall shader absent")
+                  quit(1)
+                  return
+              var yard_nodes=yard_props[0].find_children("Yard_*","MeshInstance3D",true,false)
+              if yard_nodes.size()<30 or yard_props[0].get_node_or_null("Yard_paver_030")==null or yard_props[0].get_node_or_null("Yard_goal_pipe")==null:
+                  push_error("Courtyard dressing layers incomplete")
+                  quit(1)
+                  return
+              print("YARD030_RENDER_OK batches=",yard_nodes.size())
+
+
+              quit()
+          GDSCRIPT
+          export XDG_DATA_HOME="$RUNNER_TEMP/serov-020-test"
+          export SCREENSHOT_DIR="$PWD/output"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export VK_ICD_FILENAMES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_ICD_FILENAMES"
+          timeout 480 xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT" --path "$PROJECT" --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1600x900 --script res://ci_smoke.gd 2>&1 | tee output/smoke-run.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/smoke-run.log; then exit 1; fi
+          grep -q '^CITY027_OK' output/smoke-run.log
+          grep -q '^TEXTURES028_RENDER_OK' output/smoke-run.log
+          grep -q '^YARD029_RENDER_OK' output/smoke-run.log
+          grep -q '^YARD030_RENDER_OK' output/smoke-run.log
+          rm "$PROJECT/ci_smoke.gd"
+      - name: Import assets and export signed APK with Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
+          "$GODOT" --headless --path "$PROJECT" --editor --import 2>&1 | tee output/import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:' output/import.log; then exit 1; fi
+          "$GODOT" --headless --path "$PROJECT" --export-debug Android "$PWD/output/Serov-Walk-3D-0.30-courtyard-preview.apk" 2>&1 | tee output/export.log
+          test -s output/Serov-Walk-3D-0.30-courtyard-preview.apk
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Export failed|ERROR:' output/export.log; then exit 1; fi
+      - name: Verify APK signature and metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=output/Serov-Walk-3D-0.30-courtyard-preview.apk
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee output/signature.txt
+          "$TOOLS/aapt2" dump xmltree "$APK" --file AndroidManifest.xml > output/manifest.txt
+          "$TOOLS/aapt2" dump badging "$APK" | tee output/apk-info.txt
+          "$TOOLS/aapt" dump badging "$APK" > output/legacy-badging.txt
+          grep -q "launchable-activity:" output/apk-info.txt
+          "$TOOLS/zipalign" -c -v 4 "$APK" > output/zipalign.txt
+          grep -q "com.uralvolnyhod.serovwalk.preview030" output/apk-info.txt
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          p=Path("output/Serov-Walk-3D-0.30-courtyard-preview.apk")
+          with ZipFile(p) as z:
+              names=z.namelist()
+              assert "AndroidManifest.xml" in names
+              assert any(x.startswith("lib/arm64-v8a/") and x.endswith(".so") for x in names)
+              assert any("serov_center_osm.json" in x for x in names), "Offline OSM map missing"
+              assert any("serov_dem.json" in x for x in names), "Offline terrain missing"
+              assert any("estimated_access_020.json" in x for x in names), "Entrance geometry missing"
+              assert any("lenina-reference-audit.json" in x for x in names), "Address audit missing"
+              assert any("visual-reference-022.json" in x for x in names), "Visual audit missing"
+              assert any("upgrade-024.json" in x for x in names), "Teleport/quality audit missing"
+              assert any("ground_mask" in x for x in names), "Ground material mask missing"
+              assert any("rodina-proxy" in x for x in names), "Blender model missing"
+              assert any("rodina-integration-025.json" in x for x in names), "Model audit missing"
+              assert any("materials-026.json" in x for x in names), "Material audit missing"
+              assert any("dkm-serov" in x for x in names), "DKM model missing"
+              assert any("serov_city_dem.json" in x for x in names), "City DEM missing"
+              assert sum("assets/data/city_tiles/" in x for x in names)>=800, "City sector files missing"
+              assert any("textures-028.json" in x for x in names), "PBR audit missing"
+              for asset in ("roof_metal_normal","plaster_aged_albedo","grass_normal","serov_landcover_028"):
+                  assert any(asset in x for x in names), f"PBR asset missing: {asset}"
+              assert any("courtyard-029.json" in x for x in names), "Courtyard audit missing"
+              for asset in ("lenina-238a","yard_damage_albedo","yard_surface_029"):
+                  assert any(asset in x for x in names), f"Courtyard asset missing: {asset}"
+              assert any("courtyard-finish-030.json" in x for x in names), "Courtyard 0.30 audit missing"
+              assert any("facade_weather_030" in x for x in names), "Facade shader missing"
+              assert z.testzip() is None
+          print("APK_OK",p.stat().st_size)
+          PY
+          (cd output && sha256sum Serov-Walk-3D-0.30-courtyard-preview.apk > SHA256SUMS.txt)
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Serov-Walk-3D-0.30-courtyard-preview-APK
+          path: |
+            output/Serov-Walk-3D-0.30-courtyard-preview.apk
+            output/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-diagnostics
+          path: |
+            output/*.log
+            output/*.png
+            output/signature.txt
+            output/*.txt
+            output/*.json
+          if-no-files-found: warn
