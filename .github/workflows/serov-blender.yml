@@ -74,6 +74,8 @@ jobs:
           set -euo pipefail
           PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
           GODOT=/tmp/godot/Godot_v4.3-stable_linux.x86_64
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
           mkdir -p "$PROJECT/assets/landmarks"
           cp output/rodina-proxy.glb "$PROJECT/assets/landmarks/"
           cp output/rodina-proxy.json "$PROJECT/data/"
@@ -107,20 +109,63 @@ jobs:
                   quit(1)
                   return
               print("RODINA_CITY_IMPORT_OK ",model.position," meshes=",meshes.size())
-              model.queue_free()
+              # Render the imported model alone first: the original city mesh is
+              # deliberately retained until a reviewed facade can replace it.
+              var preview := Node3D.new()
+              root.add_child(preview)
+              model.reparent(preview,false)
+              model.position=Vector3.ZERO
               scene.queue_free()
+              await process_frame
+              await process_frame
+              var camera := Camera3D.new()
+              preview.add_child(camera)
+              camera.position=Vector3(65,40,65)
+              camera.look_at(Vector3(0,3,0))
+              camera.current=true
+              var light := DirectionalLight3D.new()
+              preview.add_child(light)
+              light.rotation_degrees=Vector3(-42,-35,0)
+              light.light_energy=1.3
+              var world := WorldEnvironment.new()
+              var env := Environment.new()
+              env.background_mode=Environment.BG_COLOR
+              env.background_color=Color("91a8ba")
+              env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color=Color("e7e2db")
+              env.ambient_light_energy=0.8
+              world.environment=env
+              preview.add_child(world)
+              await process_frame
+              await RenderingServer.frame_post_draw
+              var screenshot := root.get_texture().get_image()
+              if screenshot.save_png(OS.get_environment("SCREENSHOT_DIR").path_join("rodina-model-preview.png"))!=OK:
+                  push_error("Could not save model preview")
+                  quit(1)
+                  return
+              print("RODINA_PREVIEW_OK")
+              preview.queue_free()
+              await process_frame
               await process_frame
               quit()
           GDSCRIPT
-          "$GODOT" --headless --path "$PROJECT" --script res://ci_rodina_import.gd 2>&1 | tee output/serov-model-test.log
+          export XDG_DATA_HOME="$RUNNER_TEMP/serov-blender-test"
+          export SCREENSHOT_DIR="$PWD/output"
+          export LIBGL_ALWAYS_SOFTWARE=1
+          export VK_ICD_FILENAMES="$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)"
+          test -f "$VK_ICD_FILENAMES"
+          timeout 480 xvfb-run -a -s '-screen 0 1600x900x24' "$GODOT" --path "$PROJECT" --rendering-method mobile --rendering-driver vulkan --audio-driver Dummy --resolution 1600x900 --script res://ci_rodina_import.gd 2>&1 | tee output/serov-model-test.log
           if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR:' output/serov-model-test.log; then exit 1; fi
           grep -q '^RODINA_CITY_IMPORT_OK' output/serov-model-test.log
+          grep -q '^RODINA_PREVIEW_OK' output/serov-model-test.log
       - name: Inspect replacement interface for next integration
         if: always()
         run: |
           PROJECT="$PWD/unpacked/Serov3D-Godot-0.20"
           grep -nE 'func (building_mesh|on_ground|build|apply_map)|building_mesh\(|"osm_id"|"id":' "$PROJECT/scripts/"*.gd > output/integration-interface.txt || true
           cat output/integration-interface.txt
+          sed -n '109,175p;361,466p' "$PROJECT/scripts/world_builder.gd" > output/building-render-interface.gd.txt
+          cat output/building-render-interface.gd.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
