@@ -1,0 +1,1324 @@
+{
+  "source_url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=60.5843,59.6038,60.5914,59.6078",
+  "license": "© OpenStreetMap contributors; ODbL 1.0; https://www.openstreetmap.org/copyright",
+  "rodina_plaza": {
+    "relation": 7519950,
+    "relation_version": 2,
+    "approx_area_m2": 2583,
+    "triangle_count": 14,
+    "inner_building": 92833049
+  },
+  "added_osm_ids": {
+    "building": [
+      92667284,
+      92667446,
+      92832982,
+      92833015,
+      92833017,
+      92833020,
+      92833021,
+      92833034
+    ],
+    "road": [
+      166195485,
+      166195489,
+      166195491,
+      453438989,
+      509735262,
+      509735267,
+      533139083,
+      533714490,
+      554795013,
+      640017884,
+      664604116,
+      840934260,
+      840934261
+    ],
+    "parking": [
+      519433443,
+      519433444,
+      519433446,
+      766935947
+    ],
+    "footway": [
+      619003650,
+      767579885,
+      767579887
+    ],
+    "barrier": [
+      619003652
+    ]
+  },
+  "ways": [
+    {
+      "type": "way",
+      "id": 92667284,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6042001,
+          "lon": 60.5893816
+        },
+        {
+          "lat": 59.6042099,
+          "lon": 60.5896265
+        },
+        {
+          "lat": 59.6036809,
+          "lon": 60.5897096
+        },
+        {
+          "lat": 59.6036711,
+          "lon": 60.5894648
+        },
+        {
+          "lat": 59.6042001,
+          "lon": 60.5893816
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "19",
+        "addr:street": "улица Каляева",
+        "building": "apartments",
+        "building:levels": "5"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92667446,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6050602,
+          "lon": 60.5902843
+        },
+        {
+          "lat": 59.6051429,
+          "lon": 60.5919915
+        },
+        {
+          "lat": 59.6050257,
+          "lon": 60.5920137
+        },
+        {
+          "lat": 59.6049431,
+          "lon": 60.5903065
+        },
+        {
+          "lat": 59.6050602,
+          "lon": 60.5902843
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "154",
+        "addr:street": "улица Ленина",
+        "building": "apartments",
+        "building:levels": "5"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92832982,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6069965,
+          "lon": 60.5895167
+        },
+        {
+          "lat": 59.607006,
+          "lon": 60.5897201
+        },
+        {
+          "lat": 59.6063549,
+          "lon": 60.5898387
+        },
+        {
+          "lat": 59.6063454,
+          "lon": 60.5896353
+        },
+        {
+          "lat": 59.6069965,
+          "lon": 60.5895167
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "125",
+        "addr:street": "улица Луначарского",
+        "building": "apartments",
+        "building:levels": "5"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92833015,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6066724,
+          "lon": 60.590247
+        },
+        {
+          "lat": 59.6067894,
+          "lon": 60.5902261
+        },
+        {
+          "lat": 59.6068002,
+          "lon": 60.5904627
+        },
+        {
+          "lat": 59.6067403,
+          "lon": 60.5904734
+        },
+        {
+          "lat": 59.6067615,
+          "lon": 60.5909362
+        },
+        {
+          "lat": 59.606815,
+          "lon": 60.5909266
+        },
+        {
+          "lat": 59.6068251,
+          "lon": 60.591146
+        },
+        {
+          "lat": 59.6067038,
+          "lon": 60.5911677
+        },
+        {
+          "lat": 59.6066945,
+          "lon": 60.5909649
+        },
+        {
+          "lat": 59.6066471,
+          "lon": 60.5909734
+        },
+        {
+          "lat": 59.606624,
+          "lon": 60.5904691
+        },
+        {
+          "lat": 59.6066821,
+          "lon": 60.5904587
+        },
+        {
+          "lat": 59.6066724,
+          "lon": 60.590247
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "125А",
+        "addr:street": "улица Луначарского",
+        "building": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92833017,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6073252,
+          "lon": 60.5902672
+        },
+        {
+          "lat": 59.6074481,
+          "lon": 60.5902445
+        },
+        {
+          "lat": 59.6075297,
+          "lon": 60.5919707
+        },
+        {
+          "lat": 59.6074068,
+          "lon": 60.5919934
+        },
+        {
+          "lat": 59.6073252,
+          "lon": 60.5902672
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "122",
+        "addr:street": "улица Луначарского",
+        "building": "apartments",
+        "building:levels": "5"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92833020,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6059454,
+          "lon": 60.5904175
+        },
+        {
+          "lat": 59.6060623,
+          "lon": 60.5903896
+        },
+        {
+          "lat": 59.6060812,
+          "lon": 60.5907009
+        },
+        {
+          "lat": 59.6059579,
+          "lon": 60.5907299
+        },
+        {
+          "lat": 59.6059454,
+          "lon": 60.5904175
+        }
+      ],
+      "tags": {
+        "building": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92833021,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6079476,
+          "lon": 60.5893328
+        },
+        {
+          "lat": 59.6079581,
+          "lon": 60.5895452
+        },
+        {
+          "lat": 59.6073059,
+          "lon": 60.5896707
+        },
+        {
+          "lat": 59.6072954,
+          "lon": 60.5894584
+        },
+        {
+          "lat": 59.6079476,
+          "lon": 60.5893328
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "120",
+        "addr:street": "улица Луначарского",
+        "building": "apartments",
+        "building:levels": "5"
+      }
+    },
+    {
+      "type": "way",
+      "id": 92833034,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6058405,
+          "lon": 60.5903388
+        },
+        {
+          "lat": 59.605881,
+          "lon": 60.5914871
+        },
+        {
+          "lat": 59.6059518,
+          "lon": 60.5914774
+        },
+        {
+          "lat": 59.6060163,
+          "lon": 60.591468
+        },
+        {
+          "lat": 59.6060086,
+          "lon": 60.5912604
+        },
+        {
+          "lat": 59.6059779,
+          "lon": 60.5912649
+        },
+        {
+          "lat": 59.6059579,
+          "lon": 60.5907299
+        },
+        {
+          "lat": 59.6059454,
+          "lon": 60.5904175
+        },
+        {
+          "lat": 59.6059422,
+          "lon": 60.5903248
+        },
+        {
+          "lat": 59.6058405,
+          "lon": 60.5903388
+        }
+      ],
+      "tags": {
+        "addr:city": "Серов",
+        "addr:housenumber": "185",
+        "addr:street": "улица Ленина",
+        "building": "school"
+      }
+    },
+    {
+      "type": "way",
+      "id": 166195485,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6075036,
+          "lon": 60.5899568
+        },
+        {
+          "lat": 59.6075967,
+          "lon": 60.5920654
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 166195489,
+      "version": 5,
+      "geometry": [
+        {
+          "lat": 59.6071621,
+          "lon": 60.5900151
+        },
+        {
+          "lat": 59.6072179,
+          "lon": 60.5900067
+        },
+        {
+          "lat": 59.6075036,
+          "lon": 60.5899568
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 166195491,
+      "version": 8,
+      "geometry": [
+        {
+          "lat": 59.6053718,
+          "lon": 60.5899753
+        },
+        {
+          "lat": 59.6054451,
+          "lon": 60.5899765
+        },
+        {
+          "lat": 59.6055294,
+          "lon": 60.5899778
+        },
+        {
+          "lat": 59.6058035,
+          "lon": 60.5899927
+        },
+        {
+          "lat": 59.6060865,
+          "lon": 60.5899263
+        }
+      ],
+      "tags": {
+        "highway": "service"
+      }
+    },
+    {
+      "type": "way",
+      "id": 453438989,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6071349,
+          "lon": 60.5893995
+        },
+        {
+          "lat": 59.6070558,
+          "lon": 60.5894174
+        },
+        {
+          "lat": 59.6069151,
+          "lon": 60.589441
+        },
+        {
+          "lat": 59.6063354,
+          "lon": 60.5895598
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 509735262,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6054793,
+          "lon": 60.5920563
+        },
+        {
+          "lat": 59.605304,
+          "lon": 60.5920962
+        },
+        {
+          "lat": 59.6049929,
+          "lon": 60.5921623
+        },
+        {
+          "lat": 59.6048812,
+          "lon": 60.5900243
+        },
+        {
+          "lat": 59.6049863,
+          "lon": 60.590002
+        }
+      ],
+      "tags": {
+        "highway": "service"
+      }
+    },
+    {
+      "type": "way",
+      "id": 509735267,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6035334,
+          "lon": 60.5893348
+        },
+        {
+          "lat": 59.6036017,
+          "lon": 60.5893254
+        },
+        {
+          "lat": 59.6042742,
+          "lon": 60.5891833
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 519433443,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6054216,
+          "lon": 60.5875912
+        },
+        {
+          "lat": 59.6053416,
+          "lon": 60.5876092
+        },
+        {
+          "lat": 59.605356,
+          "lon": 60.5879901
+        },
+        {
+          "lat": 59.6054395,
+          "lon": 60.5879711
+        },
+        {
+          "lat": 59.6054216,
+          "lon": 60.5875912
+        }
+      ],
+      "tags": {
+        "access": "permissive",
+        "amenity": "parking",
+        "fee": "no",
+        "parking": "surface",
+        "supervised": "no",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 519433444,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6054591,
+          "lon": 60.5884338
+        },
+        {
+          "lat": 59.6053754,
+          "lon": 60.5884491
+        },
+        {
+          "lat": 59.6053955,
+          "lon": 60.5889094
+        },
+        {
+          "lat": 59.6054789,
+          "lon": 60.5888922
+        },
+        {
+          "lat": 59.6054591,
+          "lon": 60.5884338
+        }
+      ],
+      "tags": {
+        "access": "yes",
+        "amenity": "parking",
+        "capacity": "10",
+        "fee": "no",
+        "parking": "surface",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 519433446,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6053294,
+          "lon": 60.5855484
+        },
+        {
+          "lat": 59.6052506,
+          "lon": 60.5855649
+        },
+        {
+          "lat": 59.6052928,
+          "lon": 60.5864375
+        },
+        {
+          "lat": 59.6053722,
+          "lon": 60.5864174
+        },
+        {
+          "lat": 59.6053294,
+          "lon": 60.5855484
+        }
+      ],
+      "tags": {
+        "access": "yes",
+        "amenity": "parking",
+        "capacity": "15",
+        "fee": "no",
+        "parking": "surface",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 533139083,
+      "version": 13,
+      "geometry": [
+        {
+          "lat": 59.6054793,
+          "lon": 60.5920563
+        },
+        {
+          "lat": 59.6053898,
+          "lon": 60.5903272
+        }
+      ],
+      "tags": {
+        "highway": "secondary",
+        "int_name": "ulitsa Lenina",
+        "lanes": "4",
+        "maxspeed": "60",
+        "name": "улица Ленина",
+        "name:etymology:wikidata": "Q1394",
+        "name:etymology:wikipedia": "ru:Ленин, Владимир Ильич",
+        "postal_code": "624980",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 533714490,
+      "version": 3,
+      "geometry": [
+        {
+          "lat": 59.6069151,
+          "lon": 60.589441
+        },
+        {
+          "lat": 59.6068445,
+          "lon": 60.5890255
+        },
+        {
+          "lat": 59.6063142,
+          "lon": 60.5891481
+        }
+      ],
+      "tags": {
+        "highway": "service"
+      }
+    },
+    {
+      "type": "way",
+      "id": 554795013,
+      "version": 2,
+      "geometry": [
+        {
+          "lat": 59.6049863,
+          "lon": 60.590002
+        },
+        {
+          "lat": 59.6052016,
+          "lon": 60.5899529
+        },
+        {
+          "lat": 59.6053718,
+          "lon": 60.5899753
+        }
+      ],
+      "tags": {
+        "highway": "service"
+      }
+    },
+    {
+      "type": "way",
+      "id": 619003650,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6043771,
+          "lon": 60.589752
+        },
+        {
+          "lat": 59.603635,
+          "lon": 60.5899222
+        }
+      ],
+      "tags": {
+        "highway": "footway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 619003652,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6043242,
+          "lon": 60.5898544
+        },
+        {
+          "lat": 59.6036925,
+          "lon": 60.5899845
+        },
+        {
+          "lat": 59.6037045,
+          "lon": 60.5902129
+        },
+        {
+          "lat": 59.6037651,
+          "lon": 60.5913619
+        },
+        {
+          "lat": 59.6043968,
+          "lon": 60.5912318
+        },
+        {
+          "lat": 59.6043242,
+          "lon": 60.5898544
+        }
+      ],
+      "tags": {
+        "amenity": "kindergarten",
+        "barrier": "fence"
+      }
+    },
+    {
+      "type": "way",
+      "id": 640017884,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6063142,
+          "lon": 60.5891481
+        },
+        {
+          "lat": 59.6063354,
+          "lon": 60.5895598
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 664604116,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6075036,
+          "lon": 60.5899568
+        },
+        {
+          "lat": 59.6079232,
+          "lon": 60.5898858
+        },
+        {
+          "lat": 59.6081036,
+          "lon": 60.589774
+        },
+        {
+          "lat": 59.6081151,
+          "lon": 60.5895299
+        },
+        {
+          "lat": 59.6081678,
+          "lon": 60.5894546
+        }
+      ],
+      "tags": {
+        "highway": "service",
+        "service": "driveway"
+      }
+    },
+    {
+      "type": "way",
+      "id": 766935947,
+      "version": 2,
+      "geometry": [
+        {
+          "lat": 59.6061468,
+          "lon": 60.5856994
+        },
+        {
+          "lat": 59.6061599,
+          "lon": 60.5859257
+        },
+        {
+          "lat": 59.6061201,
+          "lon": 60.5859305
+        },
+        {
+          "lat": 59.6060722,
+          "lon": 60.5859363
+        },
+        {
+          "lat": 59.6060489,
+          "lon": 60.5855099
+        },
+        {
+          "lat": 59.6061342,
+          "lon": 60.5854943
+        },
+        {
+          "lat": 59.6061468,
+          "lon": 60.5856994
+        }
+      ],
+      "tags": {
+        "amenity": "parking"
+      }
+    },
+    {
+      "type": "way",
+      "id": 767579885,
+      "version": 1,
+      "geometry": [
+        {
+          "lat": 59.6072179,
+          "lon": 60.5900067
+        },
+        {
+          "lat": 59.6072249,
+          "lon": 60.5901574
+        },
+        {
+          "lat": 59.6072975,
+          "lon": 60.5919049
+        },
+        {
+          "lat": 59.6073063,
+          "lon": 60.5921183
+        }
+      ],
+      "tags": {
+        "highway": "footway",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 767579887,
+      "version": 4,
+      "geometry": [
+        {
+          "lat": 59.6071307,
+          "lon": 60.5901755
+        },
+        {
+          "lat": 59.607169,
+          "lon": 60.5901692
+        },
+        {
+          "lat": 59.6072249,
+          "lon": 60.5901574
+        }
+      ],
+      "tags": {
+        "crossing": "uncontrolled",
+        "crossing:markings": "zebra",
+        "footway": "crossing",
+        "highway": "footway",
+        "lit": "no",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 840934260,
+      "version": 7,
+      "geometry": [
+        {
+          "lat": 59.6053898,
+          "lon": 60.5903272
+        },
+        {
+          "lat": 59.6053718,
+          "lon": 60.5899753
+        }
+      ],
+      "tags": {
+        "highway": "secondary",
+        "int_name": "ulitsa Lenina",
+        "lanes": "4",
+        "maxspeed": "20",
+        "name": "улица Ленина",
+        "name:etymology:wikidata": "Q1394",
+        "name:etymology:wikipedia": "ru:Ленин, Владимир Ильич",
+        "postal_code": "624980",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": 840934261,
+      "version": 7,
+      "geometry": [
+        {
+          "lat": 59.6053718,
+          "lon": 60.5899753
+        },
+        {
+          "lat": 59.6053549,
+          "lon": 60.5896264
+        }
+      ],
+      "tags": {
+        "highway": "secondary",
+        "int_name": "ulitsa Lenina",
+        "lanes": "4",
+        "maxspeed": "20",
+        "name": "улица Ленина",
+        "name:etymology:wikidata": "Q1394",
+        "name:etymology:wikipedia": "ru:Ленин, Владимир Ильич",
+        "postal_code": "624980",
+        "surface": "asphalt"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262600,
+      "geometry": [
+        {
+          "lat": 59.6061416,
+          "lon": 60.5872528
+        },
+        {
+          "lat": 59.6054172,
+          "lon": 60.5873947
+        },
+        {
+          "lat": 59.6058248,
+          "lon": 60.5874847
+        },
+        {
+          "lat": 59.6061416,
+          "lon": 60.5872528
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262601,
+      "geometry": [
+        {
+          "lat": 59.6058248,
+          "lon": 60.5874847
+        },
+        {
+          "lat": 59.6058272,
+          "lon": 60.5875671
+        },
+        {
+          "lat": 59.6060956,
+          "lon": 60.5875363
+        },
+        {
+          "lat": 59.6058248,
+          "lon": 60.5874847
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262602,
+      "geometry": [
+        {
+          "lat": 59.6061069,
+          "lon": 60.5879219
+        },
+        {
+          "lat": 59.6058439,
+          "lon": 60.5879521
+        },
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        },
+        {
+          "lat": 59.6061069,
+          "lon": 60.5879219
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262603,
+      "geometry": [
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        },
+        {
+          "lat": 59.6058248,
+          "lon": 60.5874847
+        },
+        {
+          "lat": 59.6054172,
+          "lon": 60.5873947
+        },
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262604,
+      "geometry": [
+        {
+          "lat": 59.6056731,
+          "lon": 60.5880845
+        },
+        {
+          "lat": 59.6054313,
+          "lon": 60.5877884
+        },
+        {
+          "lat": 59.6054501,
+          "lon": 60.5882201
+        },
+        {
+          "lat": 59.6056731,
+          "lon": 60.5880845
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262605,
+      "geometry": [
+        {
+          "lat": 59.6061416,
+          "lon": 60.5872528
+        },
+        {
+          "lat": 59.6058248,
+          "lon": 60.5874847
+        },
+        {
+          "lat": 59.6060956,
+          "lon": 60.5875363
+        },
+        {
+          "lat": 59.6061416,
+          "lon": 60.5872528
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262606,
+      "geometry": [
+        {
+          "lat": 59.6054242,
+          "lon": 60.5875891
+        },
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        },
+        {
+          "lat": 59.6054172,
+          "lon": 60.5873947
+        },
+        {
+          "lat": 59.6054242,
+          "lon": 60.5875891
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262607,
+      "geometry": [
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        },
+        {
+          "lat": 59.6054313,
+          "lon": 60.5877884
+        },
+        {
+          "lat": 59.6056731,
+          "lon": 60.5880845
+        },
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262608,
+      "geometry": [
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        },
+        {
+          "lat": 59.6061416,
+          "lon": 60.5872528
+        },
+        {
+          "lat": 59.6060956,
+          "lon": 60.5875363
+        },
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262609,
+      "geometry": [
+        {
+          "lat": 59.6054313,
+          "lon": 60.5877884
+        },
+        {
+          "lat": 59.605656,
+          "lon": 60.5875041
+        },
+        {
+          "lat": 59.6054242,
+          "lon": 60.5875891
+        },
+        {
+          "lat": 59.6054313,
+          "lon": 60.5877884
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262610,
+      "geometry": [
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        },
+        {
+          "lat": 59.6060956,
+          "lon": 60.5875363
+        },
+        {
+          "lat": 59.6061069,
+          "lon": 60.5879219
+        },
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262611,
+      "geometry": [
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        },
+        {
+          "lat": 59.6056731,
+          "lon": 60.5880845
+        },
+        {
+          "lat": 59.6054501,
+          "lon": 60.5882201
+        },
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262612,
+      "geometry": [
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        },
+        {
+          "lat": 59.6061069,
+          "lon": 60.5879219
+        },
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        },
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    },
+    {
+      "type": "way",
+      "id": -262613,
+      "geometry": [
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        },
+        {
+          "lat": 59.6054501,
+          "lon": 60.5882201
+        },
+        {
+          "lat": 59.6061767,
+          "lon": 60.5881044
+        },
+        {
+          "lat": 59.6058472,
+          "lon": 60.5880645
+        }
+      ],
+      "tags": {
+        "highway": "pedestrian",
+        "area": "yes",
+        "serov:source": "OSM relation 7519950 (triangulated, cinema footprint excluded)"
+      }
+    }
+  ]
+}
