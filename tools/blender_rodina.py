@@ -49,7 +49,7 @@ faces=[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
 # Triangulate concave roof and floor independently; indices retain the original footprint.
 vectors=[Vector((x,y,0)) for x,y in ring]
 for tri in tessellate_polygon([vectors]):
-    ids=tuple(min(range(n),key=lambda i:(vectors[i]-v).length_squared) for v in tri)
+    ids=tuple(v if isinstance(v,int) else min(range(n),key=lambda i:(vectors[i]-v).length_squared) for v in tri)
     a,b,c=[ring[i] for i in ids]
     if (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<0:ids=ids[::-1]
     faces.append(tuple(i+n for i in ids))
